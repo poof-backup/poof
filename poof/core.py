@@ -36,7 +36,7 @@ import poof.launchd as launchd
 
 def die(message, exitCode = 0):
     # Moved here instead of in functions because constant resolution errors may need it.
-    click.secho(message, fg = 'bright_yellow', bg = 'red')
+    click.secho(message, fg = 'bright_yellow', bg = 'red', err = True)
     if exitCode:
         sys.exit(exitCode)
 
@@ -283,22 +283,22 @@ def _clone(toCloud, confDir = POOF_CONFIG_DIR, confFiles = POOF_CONFIG_FILES, nu
         click.secho('\nprocessing: %s' % processingItem, fg = 'green')
 
         if toCloud and not os.path.exists(processingItem):
-            click.secho('%s not found or not mounted; skipped'% processingItem, fg = 'red', bg = 'bright_yellow')
+            click.secho('%s not found or not mounted; skipped'% processingItem, fg = 'red', bg = 'bright_yellow', err = True)
             continue
         result = subprocess.run(args)
 
         try:
             result.check_returncode()
         except:
-            click.secho('%s failed = %d - see output for details' % (RCLONE_PROG, result.returncode), fg = 'bright_red')
+            click.secho('%s failed = %d - see output for details' % (RCLONE_PROG, result.returncode), fg = 'bright_red', err = True)
             continue
 
         if toCloud and 'poof' not in localDir and nukeLocal:
             errorsList = nukeDirectory(localDir)
             if errorsList:
-                click.secho('  > dir %s may be system-protected' % localDir, fg = 'bright_cyan')
+                click.secho('  > dir %s may be system-protected' % localDir, fg = 'bright_cyan', err = True)
                 for error in errorsList:
-                    click.secho(' > %s' % error, fg = 'bright_cyan')
+                    click.secho(' > %s' % error, fg = 'bright_cyan', err = True)
         elif nukeLocal:
             poofDir = localDir
 
@@ -449,7 +449,7 @@ def econfig():
     """
     Generate the encrypted rclone configuration scaffold.
     """
-    click.secho('econfig is not implemented', fg = 'bright_red')
+    click.secho('econfig is not implemented', fg = 'bright_red', err = True)
     sys.exit(99)
 
 
@@ -458,11 +458,11 @@ def _verifyBogusValuesIn(component, conf, section, bogusSecrets):
         try:
             if conf[section][key] == bogusValue:
                 status = PoofStatus.WARN_MISCONFIGURED
-                click.echo('configuration %s [%s].%s = %s - %s' % (component, section, key, bogusValue, status))
+                click.echo('configuration %s [%s].%s = %s - %s' % (component, section, key, bogusValue, status), err = True)
                 return status
         except:
             status = PoofStatus.ERROR_MISSING_KEY
-            click.echo('configuration %s [%s].%s = %s - %s' % (component, section, key, bogusValue, status))
+            click.echo('configuration %s [%s].%s = %s - %s' % (component, section, key, bogusValue, status), err = True)
             return status
 
     return PoofStatus.OK
@@ -491,7 +491,7 @@ def _verify(component = RCLONE_PROG, confFiles = POOF_CONFIG_FILES, allComponent
             if not os.path.exists(path):
                 status = PoofStatus.MISSING_CONFIG_FILE
 
-            click.echo('exists %s? - %s' % (component, status))
+            click.echo('exists %s? - %s' % (component, status), err = (status != PoofStatus.OK))
 
             if status != PoofStatus.OK:
                 return component, status
@@ -501,7 +501,7 @@ def _verify(component = RCLONE_PROG, confFiles = POOF_CONFIG_FILES, allComponent
         if len(poofConf['paths']) == 1:
             component = 'poof.conf'
             status    = PoofStatus.WARN_MISCONFIGURED
-            click.echo('configuration %s? - %s: set the poof.config cloud backup path to something other than unittest' % (component, status))
+            click.echo('configuration %s? - %s: set the poof.config cloud backup path to something other than unittest' % (component, status), err = True)
 
             return component, status
 
@@ -574,13 +574,13 @@ def _cryptoggle(poofConf, rcloneConf, confFiles = POOF_CONFIG_FILES):
         foreground = 'bright_yellow'
     elif poofRemoteOrg == poofConf['remote']:
         foreground =  'bright_red'
-        click.secho('No encrypted remote is available!', fg = foreground)
+        click.secho('No encrypted remote is available!', fg = foreground, err = True)
 
     if poofRemoteOrg != poofConf['remote']:
         with open(confFiles['poof.conf'], 'w') as outputFile:
             json.dump(poofConf, outputFile, sort_keys = True, indent = 2,)
 
-    click.secho('Toggle target from %s to %s - %s' % (poofRemoteOrg, poofConf['remote'], status), fg = foreground)
+    click.secho('Toggle target from %s to %s - %s' % (poofRemoteOrg, poofConf['remote'], status), fg = foreground, err = (poofRemoteOrg == poofConf['remote']))
 
     return status
 
