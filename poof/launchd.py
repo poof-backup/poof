@@ -169,8 +169,7 @@ def enable(hostOS = LAUNCH_AGENT_REQUIRED_OS,
         try:
             process = subprocess.run(args, capture_output = True)
 
-            if process.returncode != 0:
-                raise subprocess.CalledProcessError
+            process.check_returncode()
 
             try:
                 os.mkdir('/tmp/6CC9-4821-827B-8596B684ECA9')
@@ -179,7 +178,7 @@ def enable(hostOS = LAUNCH_AGENT_REQUIRED_OS,
                 pass
 
         except subprocess.CalledProcessError:
-            click.secho('Enabling poof in launchctl failed - operation aborted', fg = 'bright_red')
+            click.secho('Enabling poof in launchctl failed - operation aborted', fg = 'bright_red', err = True)
             sys.exit(21)
 
     return True
@@ -192,7 +191,7 @@ def disable(hostOS = LAUNCH_AGENT_REQUIRED_OS,
             launchAgentUserName = LAUNCH_AGENT_USER_NAME,
             unitTest = False):
     if not isSupported(platform.system()):
-        click.secho('lpurge is only available on macOS', fg = 'bright_yellow')
+        click.secho('lpurge is only available on macOS', fg = 'bright_yellow', err = True)
         sys.exit(94)
 
     args = (
@@ -206,12 +205,11 @@ def disable(hostOS = LAUNCH_AGENT_REQUIRED_OS,
         try:
             process = subprocess.run(args, capture_output = False)
 
-            if process.returncode != 0:
-                raise subprocess.CalledProcessError
+            process.check_returncode()
 
         except subprocess.CalledProcessError:
-            click.secho('Disabling poof in launchctl failed - operation aborted', fg = 'bright_yellow', bg = 'bright_red')
-            click.secho('To disable:  launchctl bootout %s %s' % (LAUNCHCTL_PROG_DOMAIN_TARGET, agentFile), fg = 'bright_yellow', bg = 'bright_red')
+            click.secho('Disabling poof in launchctl failed - operation aborted', fg = 'bright_yellow', bg = 'bright_red', err = True)
+            click.secho('To disable:  launchctl bootout %s %s' % (LAUNCHCTL_PROG_DOMAIN_TARGET, agentFile), fg = 'bright_yellow', bg = 'bright_red', err = True)
             sys.exit(22)
         finally:
             try:
@@ -249,6 +247,6 @@ def launchdConfig(hostOS = LAUNCH_AGENT_REQUIRED_OS,
 
         return plist
     else:
-        click.secho('lconfig is only available on macOS', fg = 'bright_yellow')
+        click.secho('lconfig is only available on macOS', fg = 'bright_yellow', err = True)
         sys.exit(95)
 
